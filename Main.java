@@ -1,3 +1,4 @@
+
 import java.util.Scanner;
 
 public class Main {
@@ -6,6 +7,7 @@ public class Main {
         Scanner sc = new Scanner(System.in);
 
         CanteenManager manager = new CanteenManager();
+        QueueManager queueManager = new QueueManager();
 
         manager.addFood(new FoodItem(101, "Burger", 350));
         manager.addFood(new FoodItem(102, "Fries", 150));
@@ -58,6 +60,7 @@ public class Main {
         } while (again.equalsIgnoreCase("yes"));
 
         manager.addOrder(order);
+        queueManager.addOrder(order);
 
         System.out.println("\n===== CUSTOMER SECTION =====");
         System.out.println("Your Order:");
@@ -65,7 +68,10 @@ public class Main {
 
         System.out.println("\n===== OWNER SECTION =====");
         System.out.println("New Order Received:");
-        manager.processOrder();
+        queueManager.displayOrders();
+
+        System.out.println("\n===== PROCESSING ORDER =====");
+        queueManager.processOrder();
 
         sc.close();
     }
