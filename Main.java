@@ -73,6 +73,4 @@ public class Main {
         System.out.println("\n===== PROCESSING ORDER =====");
         queueManager.processOrder();
 
-        sc.close();
-    }
-}
+        
