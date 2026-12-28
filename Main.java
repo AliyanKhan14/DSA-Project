@@ -1,70 +1,117 @@
-
+import java.util.ArrayList;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) 
 
         Scanner sc = new Scanner(System.in);
 
         CanteenManager manager = new CanteenManager();
         QueueManager queueManager = new QueueManager();
+        Menu menu = new Menu();
+        Inventory inventory = new Inventory();
+        UndoManager undoManager = new UndoManager();
 
-        manager.addFood(new FoodItem(101, "Burger", 350));
-        manager.addFood(new FoodItem(102, "Fries", 150));
-        manager.addFood(new FoodItem(103, "Sandwich", 200));
-        manager.addFood(new FoodItem(104, "Pizza", 500));
-        manager.addFood(new FoodItem(105, "Cold Drink", 100));
+        FoodItem[] foods = {
+            new FoodItem(101, "Burger", 350),
+            new FoodItem(102, "Fries", 150),
+            new FoodItem(103, "Sandwich", 200),
+            new FoodItem(104, "Pizza", 500),
+            new FoodItem(105, "Cold Drink", 100)
+        };
 
-        System.out.println("===== CANTEEN MENU =====");
-
-        for (int i = 0; i < manager.menu.size(); i++) {
-            System.out.println((i + 1) + ". "
-                    + manager.menu.get(i).getFoodName()
-                    + " - Rs. "
-                    + manager.menu.get(i).getPrice());
+        for (FoodItem food : foods) {
+            manager.addFood(food);
+            menu.addItem(food);
+            inventory.addStock(food.getFoodName(), 20);
         }
 
-        Order order = new Order(1, 5);
+        System.out.print("Enter your name: ");
+        String customerName = sc.nextLine().trim();
+        System.out.print("Enter your roll number: ");
+        Customer customer = new Customer(customerName, sc.nextLine().trim());
 
-        String again;
+        System.out.println("\n===== CANTEEN MENU =====");
+        for (int i = 1; i <= menu.getItems().size(); i++) {
+            FoodItem food = menu.getItem(i);
+            System.out.println(i + ". " + food.getFoodName() + " - Rs. " + food.getPrice());
+        }
 
-        do {
-            System.out.print("\nEnter food name: ");
-            String name = sc.next();
+        ArrayList<FoodItem> cartItems = new ArrayList<>();
+        ArrayList<Integer> cartQty = new ArrayList<>();
 
-            boolean found = false;
+        while (true) {
+            System.out.print("\nEnter food name (or 'undo' / 'done'): ");
+            String name = sc.nextLine().trim();
 
-            for (int i = 0; i < manager.menu.size(); i++) {
+            if (name.equalsIgnoreCase("done")) break;
 
-                if (manager.menu.get(i).getFoodName().equalsIgnoreCase(name)) {
+            if (name.equalsIgnoreCase("undo")) {
+                System.out.println(undoManager.undo() ? "Last item removed." : "Nothing to undo.");
+                continue;
+            }
 
-                    System.out.print("Enter quantity: ");
-                    int quantity = sc.nextInt();
-
-                    order.addItem(manager.menu.get(i), quantity);
-
-                    found = true;
+            FoodItem selected = null;
+            for (FoodItem food : menu.getItems()) {
+                if (food.getFoodName().equalsIgnoreCase(name)) {
+                    selected = food;
                     break;
                 }
             }
 
-            if (!found) {
+            if (selected == null) {
                 System.out.println("Wrong item!");
-                sc.close();
-                return;
+                continue;
             }
 
-            System.out.print("Add another item? (yes/no): ");
-            again = sc.next();
+            System.out.print("Enter quantity: ");
+            int quantity;
+            try {
+                quantity = Integer.parseInt(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a number.");
+                continue;
+            }
 
-        } while (again.equalsIgnoreCase("yes"));
+            String foodName = selected.getFoodName();
+            if (!inventory.reduceStock(foodName, quantity)) {
+                System.out.println("Invalid quantity. Available: " + inventory.getStock(foodName));
+                continue;
+            }
+
+            cartItems.add(selected);
+            cartQty.add(quantity);
+
+            int addedQty = quantity;
+            undoManager.record(() -> {
+                cartItems.remove(cartItems.size() - 1);
+                cartQty.remove(cartQty.size() - 1);
+                inventory.addStock(foodName, addedQty);
+            });
+            System.out.println("Added to cart.");
+        }
+
+        if (cartItems.isEmpty()) {
+            System.out.println("No items ordered.");
+            sc.close();
+            return;
+        }
+
+        Order order = new Order(1, 5);
+        double total = 0;
+        for (int i = 0; i < cartItems.size(); i++) {
+            order.addItem(cartItems.get(i), cartQty.get(i));
+            total += cartItems.get(i).getPrice() * cartQty.get(i);
+        }
 
         manager.addOrder(order);
         queueManager.addOrder(order);
 
         System.out.println("\n===== CUSTOMER SECTION =====");
+        System.out.println("Customer: " + customer);
         System.out.println("Your Order:");
         order.displayOrder();
+        System.out.println("Total Bill: Rs. " + total);
 
         System.out.println("\n===== OWNER SECTION =====");
         System.out.println("New Order Received:");
@@ -73,4 +120,6 @@ public class Main {
         System.out.println("\n===== PROCESSING ORDER =====");
         queueManager.processOrder();
 
-        
+        sc.close();
+    
+}
